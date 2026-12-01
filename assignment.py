@@ -1,41 +1,51 @@
-# You can remove 'pass' if you written code in the function
-# Each node is a list: [Data, Pointer]. A pointer of -1 means "points to nothing".
+# Stack: 10 elements, TopOfStack = -1 means the stack is empty
+Stack = []
+for x in range(10):
+    Stack.append(-1)
+TopOfStack = -1
 
+# Circular queue: 5 elements
+Queue = []
+for x in range(5):
+    Queue.append(-1)
+HeadPointer = -1
+TailPointer = -1
+NumberItems = 0
+
+# Linked list: 10 nodes, each node is [Data, Pointer]
 LinkedList = []
+for x in range(10):
+    LinkedList.append([-1, x + 1])
+LinkedList[9][1] = -1
 FirstNode = -1
 FirstEmpty = 0
 
 
 # Exercise 1
-def Initialise():
-    # Write your code here
-    pass
-
-
-def OutputNodes():
-    # Write your code here
+def Push(Item):
     pass
 
 
 # Exercise 2
-def InsertInOrder(Item):
-    # Write your code here
+def Pop():
     pass
 
 
 # Exercise 3
-def Delete(Item):
-    # Write your code here
+def Enqueue(Data):
     pass
 
 
 # Exercise 4
-def LoadFromFile(FileName):
-    # Write your code here
+def Dequeue():
     pass
 
 
 # Exercise 5
-def Reverse():
-    # Write your code here
+def Search(Item):
+    pass
+
+
+# Exercise 6
+def Delete(Item):
     pass
