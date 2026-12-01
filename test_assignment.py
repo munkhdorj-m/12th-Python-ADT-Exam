@@ -1,7 +1,4 @@
-import ast
 import importlib
-import inspect
-import textwrap
 
 import pytest
 
@@ -9,7 +6,7 @@ import assignment
 
 
 @pytest.fixture
-def q():
+def a():
     return importlib.reload(assignment)
 
 
@@ -26,256 +23,229 @@ SAMPLE = [
     [-1, -1],
 ]
 
-EMPTY = [
-    [-1, 1],
-    [-1, 2],
-    [-1, 3],
-    [-1, 4],
-    [-1, 5],
-    [-1, 6],
-    [-1, 7],
-    [-1, 8],
-    [-1, 9],
-    [-1, -1],
-]
+
+def set_stack(a, items, top):
+    a.Stack = []
+    for item in items:
+        a.Stack.append(item)
+    while len(a.Stack) < 10:
+        a.Stack.append(-1)
+    a.TopOfStack = top
 
 
-def calls_in(function):
-    tree = ast.parse(textwrap.dedent(inspect.getsource(function)))
-    names = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name):
-                names.append(node.func.id)
-            if isinstance(node.func, ast.Attribute):
-                names.append("." + node.func.attr)
-    return names
+def set_queue(a, items, head, tail, number):
+    a.Queue = []
+    for item in items:
+        a.Queue.append(item)
+    while len(a.Queue) < 5:
+        a.Queue.append(-1)
+    a.HeadPointer = head
+    a.TailPointer = tail
+    a.NumberItems = number
 
 
-def build(q, nodes, first, empty):
-    q.LinkedList = []
+def queue_state(a):
+    return [a.HeadPointer, a.TailPointer, a.NumberItems]
+
+
+def set_list(a, nodes, first, empty):
+    a.LinkedList = []
     for node in nodes:
-        q.LinkedList.append([node[0], node[1]])
-    q.FirstNode = first
-    q.FirstEmpty = empty
+        a.LinkedList.append([node[0], node[1]])
+    a.FirstNode = first
+    a.FirstEmpty = empty
 
 
-def build_sample(q):
-    build(q, SAMPLE, 2, 4)
+def set_sample(a):
+    set_list(a, SAMPLE, 2, 4)
 
 
-def build_empty(q):
-    build(q, EMPTY, -1, 0)
-
-
-def build_full(q):
-    nodes = []
-    for x in range(10):
-        nodes.append([(x + 1) * 10, x + 1])
-    nodes[9][1] = -1
-    build(q, nodes, 0, -1)
-
-
-def walk(q, start):
-    items = []
+def walk(a, start):
+    indexes = []
     current = start
     steps = 0
-    while current != -1 and steps < 25:
-        items.append(current)
-        current = q.LinkedList[current][1]
+    while current != -1 and steps < 20:
+        indexes.append(current)
+        current = a.LinkedList[current][1]
         steps = steps + 1
-    return items
+    return indexes
 
 
-def data_in_list(q):
+def data_in_list(a):
     values = []
-    for index in walk(q, q.FirstNode):
-        values.append(q.LinkedList[index][0])
+    for index in walk(a, a.FirstNode):
+        values.append(a.LinkedList[index][0])
     return values
 
 
-def test1_initialise(q):
-    q.Initialise()
-    assert q.LinkedList == EMPTY
-    assert q.FirstNode == -1
-    assert q.FirstEmpty == 0
-    q.LinkedList[0][0] = 55
-    assert q.LinkedList[1][0] == -1
-    assert q.LinkedList[9][0] == -1
+def test_ex1_push_empty(a):
+    assert a.Push(15) == True
+    assert a.TopOfStack == 0
+    assert a.Stack[0] == 15
+    assert a.Push(27) == True
+    assert a.TopOfStack == 1
+    assert a.Stack[1] == 27
+    assert len(a.Stack) == 10
 
 
-def test1_initialise_resets(q):
-    build_sample(q)
-    q.Initialise()
-    assert q.LinkedList == EMPTY
-    assert q.FirstNode == -1
-    assert q.FirstEmpty == 0
+def test_ex1_push_onto_items(a):
+    set_stack(a, [5, 6, 7], 2)
+    assert a.Push(8) == True
+    assert a.TopOfStack == 3
+    assert a.Stack[0:5] == [5, 6, 7, 8, -1]
+    assert len(a.Stack) == 10
 
 
-def test1_output_nodes(q, capsys):
-    build_sample(q)
-    q.OutputNodes()
-    assert capsys.readouterr().out == "10\n25\n40\n55\n"
-    assert q.LinkedList == SAMPLE
-    assert q.FirstNode == 2
+def test_ex1_push_when_full(a):
+    set_stack(a, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 9)
+    assert a.Push(99) == False
+    assert a.TopOfStack == 9
+    assert a.Stack == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 
-def test1_output_empty(q, capsys):
-    build_empty(q)
-    q.OutputNodes()
-    assert capsys.readouterr().out == "Linked list is empty\n"
+def test_ex2_pop(a):
+    set_stack(a, [10, 20, 30], 2)
+    assert a.Pop() == 30
+    assert a.TopOfStack == 1
+    assert a.Pop() == 20
+    assert a.Pop() == 10
+    assert a.TopOfStack == -1
 
 
-def test2_insert_into_empty(q):
-    build_empty(q)
-    assert q.InsertInOrder(30) == True
-    assert q.FirstNode == 0
-    assert q.FirstEmpty == 1
-    assert q.LinkedList[0] == [30, -1]
-    assert data_in_list(q) == [30]
+def test_ex2_pop_when_empty(a):
+    assert a.Pop() == -1
+    assert a.TopOfStack == -1
+    set_stack(a, [10, 20], -1)
+    assert a.Pop() == -1
+    assert a.TopOfStack == -1
 
 
-def test2_insert_middle(q):
-    build_sample(q)
-    assert q.InsertInOrder(30) == True
-    assert q.LinkedList[4] == [30, 3]
-    assert q.LinkedList[0] == [25, 4]
-    assert q.FirstNode == 2
-    assert q.FirstEmpty == 1
-    assert data_in_list(q) == [10, 25, 30, 40, 55]
-    assert walk(q, q.FirstEmpty) == [1, 5, 7, 8, 9]
+def test_ex2_pop_keeps_array_size(a):
+    set_stack(a, [10, 20, 30, 40], 3)
+    a.Pop()
+    a.Pop()
+    assert len(a.Stack) == 10
+    assert a.TopOfStack == 1
+    assert a.Stack[0] == 10
+    assert a.Stack[1] == 20
 
 
-def test2_insert_new_first(q):
-    build_sample(q)
-    assert q.InsertInOrder(5) == True
-    assert q.FirstNode == 4
-    assert q.LinkedList[4] == [5, 2]
-    assert data_in_list(q) == [5, 10, 25, 40, 55]
+def test_ex3_enqueue_empty(a):
+    assert a.Enqueue(10) == True
+    assert queue_state(a) == [0, 0, 1]
+    assert a.Queue[0] == 10
+    assert a.Enqueue(20) == True
+    assert queue_state(a) == [0, 1, 2]
+    assert a.Queue[1] == 20
 
 
-def test2_insert_new_last(q):
-    build_sample(q)
-    assert q.InsertInOrder(60) == True
-    assert q.LinkedList[4] == [60, -1]
-    assert q.LinkedList[6] == [55, 4]
-    assert data_in_list(q) == [10, 25, 40, 55, 60]
+def test_ex3_enqueue_wraps(a):
+    set_queue(a, [10, 20, 30, 40, 50], 2, 4, 3)
+    assert a.Enqueue(60) == True
+    assert queue_state(a) == [2, 0, 4]
+    assert a.Queue == [60, 20, 30, 40, 50]
+    assert a.Enqueue(70) == True
+    assert queue_state(a) == [2, 1, 5]
+    assert a.Queue == [60, 70, 30, 40, 50]
 
 
-def test2_insert_many(q):
-    build_empty(q)
-    for item in [50, 20, 80, 20, 10, 60, 90, 30, 70, 40]:
-        assert q.InsertInOrder(item) == True
-    assert data_in_list(q) == [10, 20, 20, 30, 40, 50, 60, 70, 80, 90]
-    assert q.FirstEmpty == -1
-    assert q.InsertInOrder(15) == False
-    assert data_in_list(q) == [10, 20, 20, 30, 40, 50, 60, 70, 80, 90]
+def test_ex3_enqueue_when_full(a):
+    set_queue(a, [60, 70, 30, 40, 50], 2, 1, 5)
+    assert a.Enqueue(80) == False
+    assert queue_state(a) == [2, 1, 5]
+    assert a.Queue == [60, 70, 30, 40, 50]
 
 
-def test3_delete_middle_and_last(q):
-    build_sample(q)
-    assert q.Delete(40) == True
-    assert q.LinkedList[0] == [25, 6]
-    assert data_in_list(q) == [10, 25, 55]
-    assert q.Delete(55) == True
-    assert q.LinkedList[0] == [25, -1]
-    assert data_in_list(q) == [10, 25]
+def test_ex4_dequeue(a):
+    set_queue(a, [10, 20, 30], 0, 2, 3)
+    assert a.Dequeue() == 10
+    assert queue_state(a) == [1, 2, 2]
+    assert a.Dequeue() == 20
+    assert queue_state(a) == [2, 2, 1]
+    assert len(a.Queue) == 5
 
 
-def test3_delete_first(q):
-    build_sample(q)
-    assert q.Delete(10) == True
-    assert q.FirstNode == 0
-    assert data_in_list(q) == [25, 40, 55]
-    for item in [25, 40, 55]:
-        assert q.Delete(item) == True
-    assert q.FirstNode == -1
-    assert data_in_list(q) == []
+def test_ex4_dequeue_wraps(a):
+    set_queue(a, [60, 70, 30, 40, 50], 4, 1, 3)
+    assert a.Dequeue() == 50
+    assert queue_state(a) == [0, 1, 2]
+    assert a.Dequeue() == 60
+    assert queue_state(a) == [1, 1, 1]
 
 
-def test3_not_found(q):
-    build_sample(q)
-    assert q.Delete(77) == False
-    assert q.Delete(30) == False
-    assert q.LinkedList == SAMPLE
-    assert q.FirstNode == 2
-    assert q.FirstEmpty == 4
-    build_empty(q)
-    assert q.Delete(10) == False
+def test_ex4_last_item_resets(a):
+    set_queue(a, [10, 20, 30], 2, 2, 1)
+    assert a.Dequeue() == 30
+    assert queue_state(a) == [-1, -1, 0]
+    set_queue(a, [10, 20, 30, 40, 50], 4, 4, 1)
+    assert a.Dequeue() == 50
+    assert queue_state(a) == [-1, -1, 0]
 
 
-def test3_node_goes_back_to_free_list(q):
-    build_sample(q)
-    q.Delete(40)
-    assert q.LinkedList[3] == [-1, 4]
-    assert q.FirstEmpty == 3
-    assert walk(q, q.FirstEmpty) == [3, 4, 1, 5, 7, 8, 9]
-    q.Delete(10)
-    assert q.LinkedList[2] == [-1, 3]
-    assert q.FirstEmpty == 2
-    assert walk(q, q.FirstEmpty) == [2, 3, 4, 1, 5, 7, 8, 9]
+def test_ex4_dequeue_when_empty(a):
+    assert a.Dequeue() == -1
+    assert queue_state(a) == [-1, -1, 0]
 
 
-def test4_load_from_file(q, tmp_path):
-    path = tmp_path / "numbers.txt"
-    path.write_text("30\n10\n20\n")
-    assert q.LoadFromFile(str(path)) == 3
-    assert data_in_list(q) == [10, 20, 30]
-    assert q.FirstEmpty == 3
+def test_ex5_search_found(a):
+    set_sample(a)
+    assert a.Search(10) == 2
+    assert a.Search(25) == 0
+    assert a.Search(40) == 3
+    assert a.Search(55) == 6
 
 
-def test4_load_too_many(q, tmp_path):
-    path = tmp_path / "numbers.txt"
-    path.write_text("12\n5\n33\n8\n41\n19\n27\n2\n50\n16\n38\n1")
-    assert q.LoadFromFile(str(path)) == 10
-    assert data_in_list(q) == [2, 5, 8, 12, 16, 19, 27, 33, 41, 50]
+def test_ex5_search_not_found(a):
+    set_sample(a)
+    assert a.Search(77) == -1
+    assert a.Search(30) == -1
+    assert a.Search(-1) == -1
+    assert a.Search(10) == 2
 
 
-def test4_load_starts_empty(q, tmp_path):
-    build_sample(q)
-    path = tmp_path / "numbers.txt"
-    path.write_text("7\n3\n")
-    assert q.LoadFromFile(str(path)) == 2
-    assert data_in_list(q) == [3, 7]
-    names = calls_in(q.LoadFromFile)
-    assert "InsertInOrder" in names, "LoadFromFile() must call InsertInOrder()."
+def test_ex5_search_empty_list(a):
+    assert a.Search(10) == -1
+    set_sample(a)
+    a.Search(55)
+    a.Search(99)
+    assert a.LinkedList == SAMPLE
+    assert a.FirstNode == 2
+    assert a.FirstEmpty == 4
 
 
-def test4_file_not_found(q, tmp_path, capsys):
-    assert q.LoadFromFile(str(tmp_path / "missing.txt")) == -1
-    assert "File not found" in capsys.readouterr().out
+def test_ex6_delete_middle(a):
+    set_sample(a)
+    assert a.Delete(40) == True
+    assert a.LinkedList[0] == [25, 6]
+    assert data_in_list(a) == [10, 25, 55]
 
 
-def test5_reverse(q):
-    build_sample(q)
-    q.Reverse()
-    assert data_in_list(q) == [55, 40, 25, 10]
-    assert q.FirstNode == 6
-    assert q.LinkedList[2] == [10, -1]
-    assert q.FirstEmpty == 4
-    assert walk(q, q.FirstEmpty) == [4, 1, 5, 7, 8, 9]
+def test_ex6_delete_first(a):
+    set_sample(a)
+    assert a.Delete(10) == True
+    assert a.FirstNode == 0
+    assert data_in_list(a) == [25, 40, 55]
 
 
-def test5_data_does_not_move(q):
-    build_sample(q)
-    q.Reverse()
-    assert data_in_list(q) == [55, 40, 25, 10]
-    for index in [0, 2, 3, 6]:
-        assert q.LinkedList[index][0] == SAMPLE[index][0]
-    q.Reverse()
-    assert q.LinkedList == SAMPLE
-    assert q.FirstNode == 2
+def test_ex6_delete_last(a):
+    set_sample(a)
+    assert a.Delete(55) == True
+    assert a.LinkedList[3] == [40, -1]
+    assert data_in_list(a) == [10, 25, 40]
 
 
-def test5_reverse_small(q):
-    build_empty(q)
-    q.Reverse()
-    assert q.FirstNode == -1
-    assert q.LinkedList == EMPTY
-    build(q, [[-1, 2], [8, -1], [-1, -1]], 1, 0)
-    q.Reverse()
-    assert q.FirstNode == 1
-    assert q.LinkedList == [[-1, 2], [8, -1], [-1, -1]]
-    build_full(q)
-    q.Reverse()
-    assert data_in_list(q) == [100, 90, 80, 70, 60, 50, 40, 30, 20, 10]
+def test_ex6_not_found(a):
+    set_sample(a)
+    assert a.Delete(77) == False
+    assert a.Delete(30) == False
+    assert a.LinkedList == SAMPLE
+    assert a.FirstNode == 2
+    assert a.FirstEmpty == 4
+
+
+def test_ex6_back_to_free_list(a):
+    set_sample(a)
+    a.Delete(40)
+    assert a.LinkedList[3] == [-1, 4]
+    assert a.FirstEmpty == 3
+    assert walk(a, a.FirstEmpty) == [3, 4, 1, 5, 7, 8, 9]
